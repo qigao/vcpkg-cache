@@ -2,7 +2,7 @@
 
 Tracks #319 and qigao/turbomedia#280. The foundation release stays separate.
 The workflow uses TurboMedia's exact manifest and product overlays directly
-from an immutable product commit, currently `dfb4541dceb758b84699ce3df47a111dfe9ad4ec`, with the
+from an immutable product commit, currently `96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e`, with the
 published v0.1.9 infrastructure. No recipes are copied into the default
 foundation manifest. PR CI qualifies all seven native target/host profiles;
 manual dispatch can select one profile for investigation.
@@ -25,3 +25,11 @@ version. Do not replace its tag/assets; new recipe bytes require a new
 supplement identity. Normal TurboMedia builds restore the checksum-qualified
 installed closure, never compile third-party ports. Source builds belong
 only to this producer. Native product CI remains a separate required gate.
+
+CI #3 qualified six profiles, but Windows ARM64 failed in FFmpeg configure
+because the recipe omitted the explicit MinGW target OS for aarch64 and
+therefore selected MSYS. The corrected pin is `96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e`. Requalify all
+seven profiles; reuse only exact ABI cache entries from previously completed
+producer runs. Completed ABI ZIPs and verified download inputs may be saved
+even after a later port fails to reduce source-build repetition. vcpkg's
+actual requested ABI remains authoritative; a changed port gets a new ABI.

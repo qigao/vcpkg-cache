@@ -17,7 +17,7 @@ on:
         description: Exact TurboMedia source commit containing its media port recipes
         type: string
         required: true
-        default: 'dfb4541dceb758b84699ce3df47a111dfe9ad4ec'
+        default: '96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e'
       publish_release:
         description: Publish an immutable seven-profile media supplement from master
         type: boolean
@@ -32,7 +32,7 @@ env:
   INFRA_REF: 'ec58174a83d92c8423feeb9d4aac05219bb03424'
   BASE_CACHE_VERSION: '0.1.9'
   MEDIA_RELEASE_TAG: 'turbomedia-media-v0.1.9-1'
-  PRODUCT_REF: ${{ inputs.product_ref || 'dfb4541dceb758b84699ce3df47a111dfe9ad4ec' }}
+  PRODUCT_REF: ${{ inputs.product_ref || '96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e' }}
 
 jobs:
   select:
@@ -123,9 +123,13 @@ jobs:
           path: |
             build/media-producer/cache
             build/media-producer/downloads
-          key: media-native-${{ env.INFRA_REF }}-${{ env.PRODUCT_REF }}-${{ matrix.profile }}-${{ github.run_id }}
-          restore-keys: media-native-${{ env.INFRA_REF }}-${{ env.PRODUCT_REF }}-${{ matrix.profile }}-
+          key: media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-
+            media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-
+            media-native-${{ env.INFRA_REF }}-dfb4541dceb758b84699ce3df47a111dfe9ad4ec-${{ matrix.profile }}-
       - name: Restore canonical vcpkg tool and recipe infrastructure
+        id: bootstrap
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -195,7 +199,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - uses: actions/cache/save@v4
-        if: success() && steps.cache.outputs.cache-hit != 'true'
+        if: always() && steps.bootstrap.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
         with:
           path: |
             build/media-producer/cache
