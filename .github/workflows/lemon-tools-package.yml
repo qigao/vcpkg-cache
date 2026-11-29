@@ -99,7 +99,7 @@ jobs:
           pattern: lemon-host-*
           path: package/tools
           merge-multiple: true
-      - name: Build and verify the immutable six-host nupkg and lock
+      - name: Build and verify the immutable five-host nupkg and lock
         shell: bash
         run: |
           set -euo pipefail

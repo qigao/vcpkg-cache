@@ -39,3 +39,10 @@ MinGW recipe chose x86_64-win64-gcc for every non-x86 architecture. The
 new pin `51a433acee8e9d7f601af666eaa04c85dbc7c16c` explicitly selects upstream arm64-win64-gcc and the
 LLVM-MinGW compiler, with NASM omitted for ARM64. Cache restore remains
 exact-ABI based. All seven profiles must qualify at the new recipe.
+
+CI #6 passed the seven media profiles and assembly after preserving v0.1.9
+release ancestry. The separate Lemon producer exposed a five-host matrix vs
+six-host packer mismatch inherited from that release history. Align the
+Lemon producer contract with its supported five hosts under a new immutable
+1.0.1 package version; the media producer remains pinned to published
+v0.1.9 infrastructure and the existing host tool versions.

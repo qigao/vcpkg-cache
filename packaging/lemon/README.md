@@ -9,11 +9,11 @@ That Release attaches the exact tested nupkg, `lemon.lock.json` and SHA256SUMS.
 The immutable infrastructure tag `v0.1.002` is unchanged.
 
 The source pair is pinned by commit and SHA-256 in `source-lock.json` (SQLite
-3.54.0, package version 1.0.0). Source downloads, package reads and protected
+3.54.0, next package version 1.0.1). Source downloads, package reads and protected
 publication reuse existing curl transports; packing uses Python's ZIP/XML
 support. No Mono, dotnet pack/restore or NuGet executable is needed. Linux x64
 builds use Ubuntu 22.04 for the older glibc floor. Other supported host RIDs are
-Linux ARM64, macOS x64/ARM64 and Windows x64/ARM64. Windows uses llvm-mingw;
+Linux ARM64, macOS ARM64 and Windows x64/ARM64. Windows uses llvm-mingw;
 Unix uses the runner's selected native Clang.
 
 ```text
@@ -68,7 +68,7 @@ executable/template hashes. Conflicting imported targets fail explicitly.
 
 ## Build, package and publish
 
-`lemon-tools-package.yml` builds six native host binaries, packs one nupkg and
+`lemon-tools-package.yml` builds five native host binaries, packs one nupkg and
 emits `lemon.lock.json`/`SHA256SUMS` as the `lemon-binary-nuget` artifact.
 CI checks the package layout, source pairing and hashes without running tests
 or generated-parser consumer projects. Parser tests remain available locally.
@@ -90,3 +90,10 @@ SaltsUtils currently builds an in-tree Lemon and passes its own `LEMPAR` to
 `cmake_add_grammar`. Switching it to this host package is a separate product
 change and requires its existing parser/IDL tests; generation alone does not
 prove parser semantic compatibility across SQLite source revisions.
+
+The existing immutable 1.0.0 package retains its original six-host payload and
+lock. New producer qualification uses 1.0.1 with the five supported native
+host RIDs, matching the current CI matrix (Intel macOS is no longer a required
+host). Existing products pinned to 1.0.0 are unchanged. Do not republish
+1.0.0 with a different host set or checksum. Publishing 1.0.1 requires its
+own explicit dispatch.

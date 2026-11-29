@@ -18,7 +18,7 @@ import zipfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LOCK = json.loads((HERE / "source-lock.json").read_text(encoding="utf-8"))
-RIDS = ("linux-x64", "linux-arm64", "macos-x64", "macos-arm64", "windows-x64", "windows-arm64")
+RIDS = ("linux-x64", "linux-arm64", "macos-arm64", "windows-x64", "windows-arm64")
 
 
 def helper(name, path):
@@ -114,7 +114,7 @@ def pack(root, destination):
         ensure(not path.is_symlink(), "symlink in staged Lemon package")
         if path.is_file():
             actual.add(path.relative_to(root).as_posix())
-    ensure(actual == expected, "package must contain exactly all six host executable/template/source triples")
+    ensure(actual == expected, "package must contain exactly all five supported host executable/template/source triples")
     for rid in RIDS:
         validate_root(root / "tools" / rid, rid)
     identity, version = LOCK["package_id"], LOCK["package_version"]
