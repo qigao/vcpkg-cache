@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "package_id": "Qigao.Lemon.Binary",
-  "package_version": "1.0.0",
+  "package_version": "1.0.1",
   "repository": "sqlite/sqlite",
   "sqlite_version": "3.54.0",
   "commit": "6932c59ee5c280599dfae9e7b431698a7cab9687",
