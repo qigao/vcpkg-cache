@@ -33,3 +33,9 @@ seven profiles; reuse only exact ABI cache entries from previously completed
 producer runs. Completed ABI ZIPs and verified download inputs may be saved
 even after a later port fails to reduce source-build repetition. vcpkg's
 actual requested ABI remains authoritative; a changed port gets a new ABI.
+
+CI #4 passed FFmpeg on Windows ARM64, then libvpx failed because its
+MinGW recipe chose x86_64-win64-gcc for every non-x86 architecture. The
+new pin `51a433acee8e9d7f601af666eaa04c85dbc7c16c` explicitly selects upstream arm64-win64-gcc and the
+LLVM-MinGW compiler, with NASM omitted for ARM64. Cache restore remains
+exact-ABI based. All seven profiles must qualify at the new recipe.
