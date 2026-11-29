@@ -11,6 +11,11 @@
     },
     "c-ares", 
     "cxxopts",
+    {
+      "name": "freetype",
+      "default-features": false,
+      "features": ["png"]
+    },
     "gmssl",
     "kcp",
     {

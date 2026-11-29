@@ -1,0 +1,5 @@
+# Shared FreeType 2.13.3#3
+
+The canonical shared overlay imports the complete, unchanged port from [ClearTTY `7318a47a`](https://github.com/qigao/clearTTY/tree/7318a47a2868fc2afcb478a97f713a79f4a21126/ports/freetype). Source tree: `c92fd8e4cfdd03fa3e5e6fbf514059b23b38c431`. It retains the upstream source SHA512, license, feature definitions, and the three allocation rollback patches (hash, BDF property, and variation). This is not equivalent to just selecting upstream FreeType 2.13.3#0.
+
+The generic cache manifest requests PNG support without default features, matching the gCanvas and ClearTTY direct requests. Transitive feature resolution and vcpkg ABI identity remain authoritative. Do not override a product's other required patches or imply that every product feature graph has the same cached ABI. Publish the infrastructure source release only after native qualification; downstream must select that release and remove redundant local FreeType overlay copies. No new CI workflow or synthetic consumer project. The existing manually dispatched cache producer can build the reference dependencies.

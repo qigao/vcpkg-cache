@@ -35,6 +35,10 @@
     "zeromq": {
       "baseline": "4.3.5",
       "port-version": 4
+    },
+    "freetype": {
+      "baseline": "2.13.3",
+      "port-version": 3
     }
   }
 }
