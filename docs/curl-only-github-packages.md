@@ -95,18 +95,24 @@ checked before extraction. Every included host payload is checked and the
 requested host must be present. Traversal, symlinks, special files, duplicate
 or Windows-collapsing names and file/directory conflicts fail closed.
 
-Extraction and `re2c --version` take place in a temporary staging directory.
-The destination must be fresh. Verification or execution failure publishes
-neither the destination nor environment changes. On success the reader
-exports `RE2C_ROOT`, `RE2C_PACKAGE_VERSION`, `RE2C_PACKAGE_SHA256` and its bin
-directory. These re2c checks do not change general vcpkg cache semantics.
+Extraction and file validation take place in a temporary staging directory.
+The destination must be fresh. Verification or publication failure exports no
+environment changes. Publish the verified tree before launching any executable
+in it: Windows may deny a directory rename after the staged binary has run.
+The reader does not execute a redundant `re2c --version` probe. Actual
+generation of production sources in the consuming build is the execution gate.
+On success the reader exports `RE2C_ROOT`, `RE2C_PACKAGE_VERSION`,
+`RE2C_PACKAGE_SHA256` and its bin directory. The immutable package identity,
+archive SHA-256, host payload and path checks remain mandatory. These re2c
+checks do not change general vcpkg cache semantics.
 
 The default advanced only after the 4.6.7 package was published from
 [producer commit 63b29115780a01f429e23cbba791ca40c779b26e](https://github.com/qigao/vcpkg-cache/commit/63b29115780a01f429e23cbba791ca40c779b26e)
 in [run 41263215892](https://github.com/qigao/vcpkg-cache/actions/runs/41263215892).
 Actual Ubuntu 22.04 and 24.04 verification receipts and the publisher recorded
-the same archive digest above. The actual curl reader job covers Ubuntu
-22.04/24.04, macOS Intel/ARM64 and Windows x64/ARM64 against the published package.
+the same archive digest above. Existing downstream product builds exercise
+the curl reader and actual re2c generation on their native runner hosts.
+The package is not republished for a reader-only source change.
 
 The historical 4.6.4 package has SHA-256
 `9e1eb668eb818e81c6ba50d9342f874247b2ea66f33a00d2e253053ef1474269` and includes

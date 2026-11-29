@@ -559,9 +559,10 @@ def restore_re2c(feed, destination, version, expected_sha256):
         staged_root = stage / "package" / "tools" / rid
         exe = staged_root / "bin" / ("re2c.exe" if rid.startswith("windows-") else "re2c")
         exe.chmod(exe.stat().st_mode | 0o111)
-        subprocess.run([str(exe), "--version"], check=True)
-        # No destination publication or environment change on verification or
-        # execution failure; stale files cannot satisfy required payload checks.
+        # Publish the verified tree before any executable in it is launched.
+        # Windows can deny renaming a directory containing a recently run
+        # executable. Actual source generation is the consumer's execution
+        # gate; a redundant --version probe in staging proves no build property.
         stage.rename(destination)
     root = destination / "package" / "tools" / rid
     with open(environment, "a", encoding="utf-8") as output:
