@@ -202,7 +202,7 @@
  		&ticket_lifetime, &ticket_age_add, &ticket_nonce, &ticket_nonce_len,
  		&ticket, &ticketlen, &exts, &extslen)) != 1) {
  		error_print();
-@@ -813,50 +814,43 @@
+@@ -813,50 +814,47 @@
  		}
  	}
  
@@ -243,7 +243,11 @@
 +	 * before deriving any secret or writing the fixed output buffer. */
 +	if (tls13_session_to_bytes(conn->protocol, conn->cipher_suite, pre_shared_key, sizeof(pre_shared_key),
 +		(uint32_t)now, ticket_lifetime, ticket_age_add, ticket, ticketlen, NULL, &sessionlen) != 1
-+		|| sessionlen > sizeof(session)) goto end;
++		|| sessionlen > sizeof(session)) {
++		/* A validated ticket is optional when it exceeds local storage. */
++		result = 1;
++		goto end;
++	}
 +	sessionlen = 0;
 +	if (tls13_derive_secret(conn->master_secret, "res master", &conn->dgst_ctx, resumption_master_secret) != 1
 +		|| tls13_hkdf_expand_label(conn->digest, resumption_master_secret, "resumption",

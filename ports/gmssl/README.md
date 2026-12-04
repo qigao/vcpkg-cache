@@ -1,5 +1,13 @@
 # GmSSL vcpkg source assembly
 
+## TLS 1.3 client ticket capacity
+
+`tls13-post-handshake-framing.patch` discards a validated session ticket
+when its serialized state exceeds local storage. The established connection
+continues to receive application records. The capacity contract uses a
+656-byte ticket, the size observed with OpenSSL-backed FreeSWITCH mutual TLS,
+and checks that the cache callback receives no entry. [RFC 8446 §4.6.1](https://www.rfc-editor.org/rfc/rfc8446.html#section-4.6.1)
+
 ## RSA-PSS certificate verification, port revision 46
 
 `x509-rsa-pss-sha256.patch` adds X.509 signature verification with
