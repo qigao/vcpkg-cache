@@ -16,6 +16,10 @@
       "baseline": "1.6.0-dev.20260701",
       "port-version": 1
     },
+    "libpng": {
+      "baseline": "1.6.50",
+      "port-version": 1
+    },
     "libpq": {
       "baseline": "16.9",
       "port-version": 5

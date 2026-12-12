@@ -102,6 +102,7 @@ Bootstrap or identity failures stop setup before dependency restoration.
 
 - `aklomp-base64`
 - `c-ares`
+- `libpng` (based on microsoft/vcpkg at `b1b19307`, copies the static library alias so ABI archives contain regular files)
 - `libpq` (native CMake/Ninja frontend backend for Windows MinGW)
 - `tree-sitter-cli` (native gzip extraction without MSYS2)
 - `zeromq` (explicit `<new>` include for current libc++)
