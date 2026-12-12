@@ -167,7 +167,10 @@ int main(void)
 		rc = 5;
 		goto end;
 	}
-	io.input_len = server_hello_len;
+	/* A read can include the beginning of the next record. The handoff
+	 * must consume buffered input before waiting for another read event. */
+	io.input[server_hello_len] = TLS_record_handshake;
+	io.input_len = server_hello_len + 1;
 	io.input_off = 0;
 
 	ret = tls_do_handshake(&conn);
@@ -182,6 +185,10 @@ int main(void)
 	}
 	if (!conn.alpn_selected || strcmp(conn.alpn_selected, "h2") != 0) {
 		rc = 8;
+		goto end;
+	}
+	if (io.input_off != io.input_len) {
+		rc = 10;
 		goto end;
 	}
 

@@ -1,0 +1,14 @@
+--- a/src/tls13.c
++++ b/src/tls13.c
+@@ -9444,7 +9444,10 @@
+ 				if (ret != 1) return ret;
+ 				tls_clean_record(conn);
+ 				conn->handshake_state = TLS_state_server_certificate;
+-				return TLS_ERROR_RECV_AGAIN;
++				/* The same read may already contain the certificate flight.
++				 * Continue on this connection until TLS 1.2 actually needs
++				 * more I/O, just as the range server does. */
++				return tls12_do_connect(conn);
+ 			}
+ 			if (selected_protocol != TLS_protocol_tls13) {
+ 				error_print();

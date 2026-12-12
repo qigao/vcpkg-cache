@@ -102,6 +102,8 @@ vcpkg_apply_patches(
         "${CMAKE_CURRENT_LIST_DIR}/x509-validity-thread-safe-print.patch"
         "${CMAKE_CURRENT_LIST_DIR}/x509-rsa-pss-sha256.patch"
         "${CMAKE_CURRENT_LIST_DIR}/x509-p384-sha512.patch"
+        "${CMAKE_CURRENT_LIST_DIR}/tls13-client-version-offers.patch"
+        "${CMAKE_CURRENT_LIST_DIR}/tls12-client-buffered-handoff.patch"
 )
 
 vcpkg_cmake_configure(

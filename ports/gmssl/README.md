@@ -1,5 +1,18 @@
 # GmSSL vcpkg source assembly
 
+## Client version offers, port revision 47
+
+`tls13-client-version-offers.patch` ignores unrecognized ClientHello version
+values, including GREASE, per [RFC 8446 §4.2.1](https://www.rfc-editor.org/rfc/rfc8446#section-4.2.1).
+The server still selects only configured versions, in server preference order.
+The version-range contract covers mixed offers, TLS 1.2-only overlap,
+no common version, malformed lengths and trailing bytes.
+
+`tls12-client-buffered-handoff.patch` continues the TLS 1.2 client handshake
+immediately after a range client consumes ServerHello. The dispatch contract
+includes the first byte of the certificate record in that same read. Waiting
+for another socket event before consuming it can stall a buffered transport.
+
 ## TLS 1.3 client ticket capacity
 
 `tls13-post-handshake-framing.patch` discards a validated session ticket

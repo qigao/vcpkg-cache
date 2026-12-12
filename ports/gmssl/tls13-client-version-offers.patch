@@ -1,0 +1,23 @@
+--- a/src/tls13.c
++++ b/src/tls13.c
+@@ -1863,8 +1863,8 @@
+ 			return -1;
+ 		}
+-		if (!tls_protocol_name(version)) {
+-			error_print();
+-			return -1;
+-		}
++		/* RFC 8446 section 4.2.1: ignore unknown client offers, including
++		 * GREASE. Only versions in the server policy can match. Keep
++		 * decoding the entire vector so truncated entries still fail. */
++
+ 		if (version == server_versions[0] && j < max_cnt) {
+ 			common_versions[j++] = version;
+@@ -1913,5 +1913,6 @@
+ 			return -1;
+ 		}
+-		format_print(fp, fmt, ind, "%s (%04x)\n", tls_protocol_name(version), version);
++		const char *name = tls_protocol_name(version);
++		format_print(fp, fmt, ind, "%s (%04x)\n", name ? name : "unknown", version);
+ 	}
+ 	if (ext_datalen) {

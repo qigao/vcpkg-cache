@@ -2,8 +2,39 @@
 
 #include <stdio.h>
 
+static int check_client_offers(void)
+{
+	const int policy[] = { TLS_protocol_tls13, TLS_protocol_tls12 };
+	/* Unknown values may precede, follow or separate supported versions. */
+	const uint8_t mixed[] = { 10, 0xba, 0xba, 3, 3, 0x12, 0x34, 3, 4, 0xda, 0xda };
+	const uint8_t legacy[] = { 4, 0x3a, 0x3a, 3, 3 };
+	const uint8_t unknown[] = { 2, 0xea, 0xea };
+	const uint8_t truncated[] = { 3, 3, 4, 0x3a };
+	const uint8_t trailing[] = { 2, 3, 4, 0 };
+	int common[2];
+	size_t count = 0;
+
+	if (tls13_process_client_supported_versions(mixed, sizeof(mixed),
+		policy, 2, common, &count, 2) != 1 || count != 2
+		|| common[0] != TLS_protocol_tls13 || common[1] != TLS_protocol_tls12) return 14;
+	if (tls13_process_client_supported_versions(legacy, sizeof(legacy),
+		policy, 2, common, &count, 2) != 1 || count != 1
+		|| common[0] != TLS_protocol_tls12) return 15;
+	if (tls13_process_client_supported_versions(legacy, sizeof(legacy),
+		policy, 1, common, &count, 2) != 0 || count != 0) return 16;
+	if (tls13_process_client_supported_versions(unknown, sizeof(unknown),
+		policy, 2, common, &count, 2) != 0 || count != 0) return 17;
+	if (tls13_process_client_supported_versions(truncated, sizeof(truncated),
+		policy, 2, common, &count, 2) != -1) return 18;
+	if (tls13_process_client_supported_versions(trailing, sizeof(trailing),
+		policy, 2, common, &count, 2) != -1) return 19;
+	return 0;
+}
+
 int main(void)
 {
+	int result = check_client_offers();
+	if (result) return result;
 	TLS_CTX ctx;
 	TLS_CTX server_ctx;
 	TLS_CONNECT conn;
