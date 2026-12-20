@@ -5,11 +5,8 @@ development and `.github/actions/setup-native-dependency`. It reuses the existin
 authenticated GitHub Packages curl transport and the compiler setup's public
 curl downloader and archive extractor. It does not run NuGet, .NET or Mono.
 
-These entry points are available in **v0.1.002**. `v0.1.0` does not contain them.
-Downstream workflows select `@v0.1.003`; complete source checkouts select
-`ref: v0.1.003` for the paired Lemon helper and offline archive support.
-Candidate validation may select an exact commit before a release.
-Existing release tags stay immutable.
+Use `@master` for the shared Actions and `ref: master` for full checkouts.
+The SDK and tool packages restored by these helpers retain their own locks.
 
 ## Source and ownership
 
@@ -90,7 +87,7 @@ paths, so the receipt and CMake environment do not disagree.
 
 ## GitHub Action
 
-Use the published infrastructure version for downstream workflows:
+Select `master` for the shared infrastructure:
 
 ```yaml
 permissions:
@@ -98,7 +95,7 @@ permissions:
   packages: read
 
 steps:
-  - uses: qigao/vcpkg-cache/.github/actions/setup-native-dependency@v0.1.003
+  - uses: qigao/vcpkg-cache/.github/actions/setup-native-dependency@master
     id: re2c
     with:
       package-id: Qigao.Re2c.Binary
@@ -156,19 +153,15 @@ python scripts/restore-native-dependency.py locked cmake/re2c.lock.json \
 
 Normal builds restore the committed lock. They do not query `latest` on every
 configure. This avoids CI and local builds selecting different versions during
-the same development cycle. Infrastructure Action source releases are a separate
-version: downstream still selects a published infrastructure tag containing the
-new entry points, independently of the SDK/tool package version.
+the same development cycle. Use `master` for the infrastructure independently of SDK and tool versions.
 
 ## CMake
 
 The CLI also accepts `--archive path/to/file.nupkg` for an offline
 package source. Its lock hash and NuGet identity are checked before extraction;
-it needs no token. The corresponding CMake option is `ARCHIVE_FILE`. This
-offline option and the paired Lemon helper are available in `v0.1.003`;
-the previous `v0.1.002` tag is unchanged.
+it needs no token. The corresponding CMake option is `ARCHIVE_FILE`.
 
-Use CMake 3.19+, Python 3.12+ and curl. From a complete, version-pinned checkout
+Use CMake 3.19+, Python 3.12+ and curl. From a complete `master` checkout
 of this infrastructure repository, include the module in the product:
 
 ```cmake
@@ -215,23 +208,25 @@ cmake -DQIGAO_LOCK_FILE=/path/to/re2c.lock.json \
 
 ### Environment-selected upstream releases
 
-SDK consumers can select an exact upstream version through the parent
+This section applies to separately released product SDKs. For shared vcpkg
+ports use the [master checkout](../README.md#downstream-source-policy).
+The following example uses a hypothetical SDK. Select its version through the
 environment instead of editing a URL and digest for every platform. Keep a
-release descriptor in source control, for example `cmake/dependencies/vcpkg-cache.json`:
+release descriptor in source control, for example `cmake/dependencies/native-sdk.json`:
 
 ```json
 {
   "schema": 1,
   "source": {
     "kind": "github-release",
-    "repository": "qigao/vcpkg-cache",
-    "version_env": "VCPKG_CACHE_VERSION",
-    "asset": "installed-${VCPKG_TARGET_TRIPLET}.tar.xz"
+    "repository": "qigao/native-sdk",
+    "version_env": "NATIVE_SDK_VERSION",
+    "asset": "native-sdk-${VCPKG_TARGET_TRIPLET}.tar.xz"
   }
 }
 ```
 
-Set `VCPKG_CACHE_VERSION=0.1.3` (without `v`) and the target triplet in
+Set `NATIVE_SDK_VERSION=0.1.3` (without `v`) and the target triplet in
 the shell, or load them from an untracked `.env` through the existing launcher.
 CMake and this CLI do not load `.env` implicitly. CI supplies the same named
 variables, such as repository Actions variables. A missing or non-exact version
@@ -239,10 +234,10 @@ fails; there is no `latest` selection or default version.
 
 ```sh
 python scripts/restore-native-dependency.py resolve-release \
-  cmake/dependencies/vcpkg-cache.json \
-  --output-lock build/native-inputs/locks/vcpkg-cache.lock.json
+  cmake/dependencies/native-sdk.json \
+  --output-lock build/native-inputs/locks/native-sdk.lock.json
 python scripts/restore-native-dependency.py download \
-  build/native-inputs/locks/vcpkg-cache.lock.json \
+  build/native-inputs/locks/native-sdk.lock.json \
   --destination build/native-inputs/blobs
 ```
 
@@ -300,7 +295,7 @@ one is missing. For a normal product build, `restore-packages: "false"` leaves
 dependency installation to the product's normal vcpkg build using the local
 files cache and pinned source downloads; it does not fetch remote cache misses
 automatically. Reusing the newest published binary with a different ABI would
-not be a valid fallback. Updating the infrastructure release and updating the
+not be a valid fallback. Updating the infrastructure checkout and updating the
 product manifest/baseline are separate explicit operations.
 
 The existing curl qualification workflow tests package restoration through this
@@ -308,5 +303,4 @@ action and CMake entry point on Linux x64, macOS x64/ARM64 and Windows x64/ARM64
 using the real locked re2c package and a second credential-free CMake invocation.
 Offline tests also exercise latest-to-lock resolution, local reuse and public ZIP/tar.xz downloads with the
 transport replaced, SHA failures, archive rejection, fresh destination handling
-and receipt/environment path equality. Downstream adoption can follow a new
-published `v0.1.003` version without copying another downloader into product repositories.
+and receipt/environment path equality. Use the shared `master` checkout for downstream builds.

@@ -71,14 +71,9 @@ They contain the native `cache/` ZIPs, vcpkg-generated `packages.config`,
 `source.json` with the infrastructure revision and triplets, and `SHA256SUMS`.
 Source builds do not receive a package write token.
 
-The release artifact also contains `installed-<triplet>.tar.xz`: the complete
-preinstalled reference dependency tree rooted at `vcpkg_installed/`. Its hash,
-size and payload root are recorded in `cache-<triplet>.json`, alongside the
-exact ABI packages and source provenance. This generic dependency archive is
-not a product SDK. Consumers that prohibit vcpkg/toolchain execution can
-download a qualified archive with the shared SHA-256 restore helper and point
-their presets at its installed tree. They retain their own manifests, compiler
-selection and runtime qualification; extraction does not resolve new ABIs.
+The separate workflow artifact includes `installed-<triplet>.tar.xz`,
+its payload root, size and digest, and a `cache-<triplet>.json` ABI index
+for inspection. Normal builds resolve their own manifests with `master`.
 
 ## Downstream reuse
 
@@ -88,10 +83,8 @@ the same complete ABI. Match the infrastructure overlays and compiler inputs;
 publishing the reference manifest cannot guarantee coverage for a product's
 different dependency graph or feature selections.
 
-The default `restore-packages: "true"` restores listed exact ABIs from the
-v0.1.2 binary release. Unlisted ABIs are normal cache misses: the application's
-regular build compiles them and saves its files cache. Authentication, TLS,
-hash, archive and published-asset failures remain fatal.
-`restore-packages: "false"` explicitly skips remote binary restoration.
-Product-specific dependency graphs and their cache producers remain owned by
-the product repository.
+The default `restore-packages: "false"` validates the manifest.
+The product runs its normal vcpkg install and persists the local files
+cache. Explicit `restore-packages: "true"` requires all package ABIs from
+GitHub Packages. Missing packages and access or archive failures are fatal.
+Both paths use `qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@master`.

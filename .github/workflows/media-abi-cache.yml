@@ -18,20 +18,12 @@ on:
         type: string
         required: true
         default: '51a433acee8e9d7f601af666eaa04c85dbc7c16c'
-      publish_release:
-        description: Publish an immutable seven-profile media supplement from master
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: read
   packages: read
 
 env:
-  INFRA_REF: 'ec58174a83d92c8423feeb9d4aac05219bb03424'
-  BASE_CACHE_VERSION: '0.1.9'
-  MEDIA_RELEASE_TAG: 'turbomedia-media-v0.1.9-1'
   PRODUCT_REF: ${{ inputs.product_ref || '51a433acee8e9d7f601af666eaa04c85dbc7c16c' }}
 
 jobs:
@@ -81,8 +73,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: qigao/vcpkg-cache
-          ref: ${{ env.INFRA_REF }}
           path: build/infrastructure
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -123,11 +113,10 @@ jobs:
           path: |
             build/media-producer/cache
             build/media-producer/downloads
-          key: media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: media-native-v3-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-
-            media-native-v2-${{ env.INFRA_REF }}-${{ matrix.profile }}-
-            media-native-${{ env.INFRA_REF }}-dfb4541dceb758b84699ce3df47a111dfe9ad4ec-${{ matrix.profile }}-
+            media-native-v3-${{ matrix.profile }}-${{ env.PRODUCT_REF }}-
+            media-native-v3-${{ matrix.profile }}-
       - name: Restore canonical vcpkg tool and recipe infrastructure
         id: bootstrap
         shell: pwsh
@@ -135,33 +124,13 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           python build/infrastructure/scripts/setup-vcpkg-curl-cache.py build/infrastructure
-      - name: Resolve exact product ABIs and restore published cache hits
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          $source = Join-Path $env:GITHUB_WORKSPACE 'build/media-source'
-          if ((git -C $source rev-parse HEAD).Trim() -ne $env:PRODUCT_REF) { throw 'Incorrect product recipe commit' }
-          $stage = Join-Path $env:GITHUB_WORKSPACE 'build/media-producer'
-          $install = Join-Path $stage 'installed'
-          $plan = Join-Path $stage 'packages.config'
-          $exe = if ($IsWindows) { 'vcpkg.exe' } else { 'vcpkg' }
-          $vcpkg = Join-Path $env:VCPKG_ROOT $exe
-          $args = @('install', "--x-manifest-root=$source", "--x-install-root=$install",
-            "--triplet=$env:VCPKG_TARGET_TRIPLET", "--host-triplet=$env:VCPKG_HOST_TRIPLET")
-          Push-Location $source
-          try {
-            & $vcpkg @args --dry-run "--x-write-nuget-packages-config=$plan"
-          } finally { Pop-Location }
-          python build/infrastructure/scripts/github-packages.py cache $plan $env:VCPKG_BINARY_CACHE --release "v$env:BASE_CACHE_VERSION"
       - name: Build missing media ABI packages (producer only)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
           $source = Join-Path $env:GITHUB_WORKSPACE 'build/media-source'
+          if ((git -C $source rev-parse HEAD).Trim() -ne $env:PRODUCT_REF) { throw 'Incorrect product recipe commit' }
           $stage = Join-Path $env:GITHUB_WORKSPACE 'build/media-producer'
           $install = Join-Path $stage 'installed'
           $plan = Join-Path $stage 'packages.config'
@@ -182,8 +151,6 @@ jobs:
               overlays = (git -C $source rev-parse 'HEAD:vcpkg-overlays').Trim()
               triplets = (git -C $source rev-parse 'HEAD:vcpkg-triplets').Trim()
             }
-            infrastructure_source = $env:INFRA_REF
-            foundation_cache_version = $env:BASE_CACHE_VERSION
             triplet = $env:VCPKG_TARGET_TRIPLET
             host_triplet = $env:VCPKG_HOST_TRIPLET
             cache_revision = $env:VCPKG_CACHE_REVISION
@@ -220,7 +187,7 @@ jobs:
         with:
           pattern: media-abi-*-${{ github.run_id }}
           path: build/media-release-inputs
-      - name: Verify and assemble the complete media release
+      - name: Verify and assemble the media CI artifact
         run: python3 scripts/assemble-media-release.py
       - uses: actions/upload-artifact@v4
         with:
@@ -228,32 +195,3 @@ jobs:
           path: dist/media/
           compression-level: 0
           if-no-files-found: error
-
-  publish:
-    name: Publish explicitly requested media cache supplement
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.platform == 'all' && github.ref == 'refs/heads/master' && github.repository == 'qigao/vcpkg-cache'
-    needs: assemble
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          name: media-supplement-${{ github.sha }}
-          path: dist/media/
-      - name: Publish exact immutable supplement (not the foundation release)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test -z "$(git tag -l "$MEDIA_RELEASE_TAG")"
-          (cd dist/media && sha256sum -c SHA256SUMS)
-          gh release create "$MEDIA_RELEASE_TAG" dist/media/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "TurboMedia media cache supplement / $BASE_CACHE_VERSION" --latest=false \
-            --notes "Seven architecture-matched media closures built using foundation v$BASE_CACHE_VERSION and product $PRODUCT_REF. See media-cache-manifest.json."

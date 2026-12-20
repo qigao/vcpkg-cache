@@ -7,9 +7,9 @@ inputs:
     required: false
     default: read
   restore-packages:
-    description: Restore published exact ABI binaries by default; unlisted ABIs compile and populate the local files cache. False explicitly skips remote restore.
+    description: Require every ABI from GitHub Packages. By default vcpkg builds the product manifest using the local files cache.
     required: false
-    default: "true"
+    default: "false"
   token:
     description: GitHub Packages token; defaults to github.token.
     required: false

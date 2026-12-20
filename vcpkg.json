@@ -38,10 +38,6 @@
     "llhttp",
     "lua",
     "miniaudio",
-    {
-      "name": "mir-jit",
-      "platform": "linux | osx | android | (windows & x64)"
-    },
     "pcre2",
     {
       "name": "pkgconf",

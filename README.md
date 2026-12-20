@@ -9,24 +9,17 @@ This repository owns three reusable infrastructure inputs:
 2. **Host generators** — `Qigao.Re2c.Binary` plus its setup action, and paired `Qigao.Lemon.Binary` executable/template tools for CMake.
 3. **Compiler selection** — Windows uses pinned llvm-mingw/UCRT, Linux/macOS use the runner's native Clang, and obfuscator-llvm has no global LLVM-version restriction. GCC is test-only. There are no Clang verification CI jobs, probes, or synthetic consumer projects. See [compiler setup](docs/setup-compiler-actions.md) and [Release policy](docs/release-obfuscation-toolchains.md).
 
-The curl-only vcpkg setup action provides a [pinned native Windows pkg-config](docs/curl-only-github-packages.md#windows-pkg-config), avoiding vcpkg's MSYS2 download for pkg-config alone. CI must not install or execute Mono; external native packages and tool archives are downloaded with curl. The legacy Mono/NuGet setup action has been removed. Existing action tags and SHA pins remain immutable.
+The curl-only vcpkg setup action provides a [pinned native Windows pkg-config](docs/curl-only-github-packages.md#windows-pkg-config), avoiding vcpkg's MSYS2 download for pkg-config alone. CI must not install or execute Mono; external native packages and tool archives are downloaded with curl. The legacy Mono/NuGet setup action has been removed. Downstream workflows use this repository’s `master` branch.
 
 For product-selected native SDK packages and public tool archives, the
 [shared restore CLI and Action](docs/restore-native-dependency.md) provide
 SHA-256 locked downloads, safe extraction, explicit payload selection and
 consistent local/CI paths. Products retain their dependency locks and SDK
 validation. An explicit latest-package resolver writes an exact version/hash
-lock; the Action and CMake module both restore that lock. These entry points are
-available in the `v0.1.002` infrastructure release.
-
-For environment-selected SDK releases, `resolve-release` binds an exact
-`VCPKG_CACHE_VERSION` (or another consumer-owned version variable) to the
-published asset's SHA-256. Generated locks stay in build inputs and are shared
-across the platform matrix. See the [release descriptor contract](docs/restore-native-dependency.md#environment-selected-upstream-releases).
-
-The [paired Lemon executable/template package](packaging/lemon/README.md)
-`Qigao.Lemon.Binary` 1.0.0 and `Lemon::Lemon` CMake helper are available with
-`v0.1.003`. Earlier infrastructure tags remain unchanged.
+lock. The Action and CMake module restore that lock. SDK publishers can
+use [release descriptors](docs/restore-native-dependency.md#environment-selected-upstream-releases)
+for their own assets. The [paired Lemon executable and template](packaging/lemon/README.md)
+are distributed as a separate host package.
 
 Obfuscation is selected **once at compiler setup**, with
 `obfuscator: "true"` in `setup-llvm-native` or `setup-llvm-mingw`.
@@ -50,33 +43,39 @@ Product repositories must own:
 
 Accordingly, this repository must not contain a product `manifests/` tree, product SDK packaging directories, or product release workflows. Consumers use the shared setup action and binary cache, but keep dependency policy in their own repository.
 
-## Versioned infrastructure releases
+## Downstream source policy
 
-The current shared **Action / registry source** release is
-[`v0.1.2`](https://github.com/qigao/vcpkg-cache/releases/tag/v0.1.2).
-This release adds libyuv/libjpeg-turbo, explicit MSVC and Android production,
-and complete preinstalled reference archives with SHA-256 provenance.
-The tree-sitter CLI license download uses its canonical upstream raw URL,
-retaining the same SHA-512 and CLI release bytes.
-Downstream workflows use a published version, not `@master`, for this cache
-repository's reusable Actions. `v0.1.1` registers GmSSL 3.2.0#44, including
-bounded TLS 1.3 client/server session support, certificate signature/depth/anchor
-constraints, credential imports and PRF failure erasure. It retains miniaudio
-0.11.22#1 and the existing native compiler, ccache, curl-only transport,
-package/tool CLI, CMake entry points and Lemon tools.
-The `v0.1.0`, `v0.1.002` and `v0.1.003` tags stay immutable. Candidate PR validation can select an exact commit
-before a version is released.
-The Git registry's `reference` uses the selected release tag. Its `baseline` is a
-required exception: vcpkg requires the **40-hex Git commit** resolved from
-that same release tag. This is a registry schema constraint, not a different
-infrastructure version; do not put a tag or a placeholder in `baseline`.
+Use `master` for every checkout and reusable Action from `qigao/vcpkg-cache`.
+Use the checkout's overlay ports and triplets. Remove this repository's Git
+registry entry, including its required commit baseline, from product manifests.
+The Microsoft vcpkg builtin baseline, tool checksums, product SDK versions and
+per-package ABI hashes are independent inputs and remain required.
 
-The release tag versions infrastructure source and Action code; it is not a
-binary cache ABI and does not imply every platform's immutable NuGet ZIP is
-published. Native packages continue to be identified only by complete
-vcpkg ABI hashes and accepted through the existing strict cache gates.
-See [release v0.1.2](https://github.com/qigao/vcpkg-cache/releases/tag/v0.1.2) and the historical
-[release v0.1.0](https://github.com/qigao/vcpkg-cache/releases/tag/v0.1.0).
+```yaml
+- uses: actions/checkout@v4
+  with:
+    repository: qigao/vcpkg-cache
+    ref: master
+    path: build/infrastructure
+    persist-credentials: false
+- uses: ./build/infrastructure/.github/actions/setup-vcpkg-curl-cache
+  with:
+    manifest-root: .
+    triplet: x64-linux
+    host-triplet: x64-linux
+```
+
+For matrix builds, distribute one checkout to workers so they use the same
+recipes even if `master` moves. Record build provenance in CI. A commit ID,
+release tag or cache version must never select this infrastructure downstream.
+Local builds use a clean `master` checkout and the same product manifest.
+Use a fresh installed tree after changing the compiler, triplet or overlays.
+If a shared change breaks a build, correct or revert that change on `master`.
+
+Replace installed-tree Release downloads with the product's vcpkg install
+step and persist its local files cache. Validate a cold build and a repeat
+build before retiring existing Release assets. Migrate product-specific ports
+in the product that needs them. Shared infrastructure no longer supplies MIR.
 
 ## Shared vcpkg baseline
 
@@ -111,7 +110,6 @@ Bootstrap or identity failures stop setup before dependency restoration.
 - [`tre`](ports/tre/README.md) (retired for new work; historical compatibility overlay only)
 - `ugrep` 7.8.5 (CLI tools, PCRE2 enabled; native Linux/macOS and Windows MSVC x86/x64)
 - `bfs` 4.1.5 (POSIX find CLI; native Linux/macOS)
-- `mir-jit` (static MIR core/generator; Linux, macOS, Android and Windows x64)
 
 The shared reference manifest includes libyuv and libjpeg-turbo for
 Windows/Linux/Android. The manual producer supports MSVC x64 and Android
@@ -139,14 +137,7 @@ dependency requires a real PCRE2 API/semantic migration in that consumer.
 Manifest or port changes do not trigger cache prewarming. The manually dispatched
 [shared cache producer](docs/vcpkg-cache-production.md) builds the root reference
 manifest and can publish immutable ABI packages through the shared curl transport.
-The existing versioned `v0.1.0` source release does not acquire new overlays
-retroactively.
-
-The MIR port keeps its pinned upstream source and executable-memory budget
-patch on Windows x64. Windows x86 and ARM64 remain unsupported. Product
-JIT/runtime tests belong to the consuming product.
-
-Consumers configure vcpkg with `v0.1.2` and select the product's actual manifest
+Consumers configure vcpkg with `master` and select their own manifest
 and triplets:
 
 ```yaml
@@ -155,7 +146,7 @@ permissions:
   packages: read
 
 steps:
-  - uses: qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@v0.1.2
+  - uses: qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@master
     with:
       mode: read
       manifest-root: .
@@ -166,18 +157,12 @@ steps:
 The action provides the pinned vcpkg executable/scripts environment, overlay ports, and exact GitHub Packages downloads over authenticated curl. vcpkg receives only the local files binary-cache provider; no NuGet executable, .NET restore or Mono is invoked. The Microsoft vcpkg repository is materialized at the exact pinned scripts SHA with its complete reachable Git objects: the checkout is non-shallow and has no promisor remote or partial-clone filter. This is required because vcpkg versioning resolves historical port snapshots by `git-tree` SHA; consumers must never need repository-local `git fetch --unshallow` workarounds. The action does not provide a product manifest and must not build or publish a product SDK.
 
 
-The default `restore-packages: "true"` restores native ABI ZIPs published in
-v0.1.2. The release's `cache-index.json` identifies each exact ABI, size and
-SHA-256. Matching local cache entries are validated and reused first. An ABI
-absent from that published index is a normal miss: the product's existing
-CMake/vcpkg build compiles it and writes its local files cache. Persist that
-cache using the consuming repository's normal Actions cache restore/save.
-
-Published assets are mandatory when listed: authorization, TLS, HTTP, digest,
-archive and native ABI errors fail rather than become permission to compile.
-`restore-packages: "false"` is an explicit remote-restore opt-out, not the
-recommended product default. Tool packages still use the existing authenticated
-NuGet transport; native dependency cache binaries use verified Release assets.
+By default, `restore-packages: "false"` validates the manifest and leaves
+installation to the product. The normal vcpkg build uses its local files cache
+and builds missing packages from source. Persist that cache with Actions cache.
+Explicit `restore-packages: "true"` requires every resolved ABI from GitHub
+Packages. Missing archives, access errors and integrity failures stop the job.
+Neither mode requests a vcpkg-cache Release.
 
 vcpkg's ABI hash remains the compatibility authority. A cached binary is reused only when the port, triplet, features, toolchain, and build configuration are ABI-compatible.
 
@@ -204,7 +189,7 @@ Consumer L1 caches should include both the central cache revision and their own 
 
 ```yaml
 - id: shared-vcpkg
-  uses: qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@v0.1.2
+  uses: qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@master
   with:
     mode: read
     restore-packages: "false"
@@ -234,9 +219,9 @@ Downstream apps can restore these packages when their resolved ABI matches,
 including port versions, features, triplets, compiler and dependency ABIs.
 A package from a different dependency graph is reusable only if its ABI matches.
 
-Product-specific dependency closures and binary-cache producers belong in the product repository. For example, TurboMedia owns its media overlays and media binary-cache production rather than delegating those packages back to this infrastructure repository.
-
-`vcpkg-cache` provides the canonical vcpkg tool/scripts identity, shared infrastructure overlays, and GitHub Packages transport. It must not reconstruct or warm a product dependency graph from another repository.
+Products own their dependency graph and port recipes. The
+[media qualification workflow](docs/media-abi-cache.md) builds TurboMedia's
+external recipe as an Actions artifact. It does not publish a Release.
 
 ## re2c binary
 
@@ -252,7 +237,7 @@ sha256: fe3c64ef3c25a28a9e5143bf2e85e3a7f25691f9bf47bec490f3e6be8e461305
 Consumers restore it with:
 
 ```yaml
-- uses: qigao/vcpkg-cache/.github/actions/setup-re2c-tools@v0.1.5
+- uses: qigao/vcpkg-cache/.github/actions/setup-re2c-tools@master
   with:
     version: "4.6.7"
     sha256: "fe3c64ef3c25a28a9e5143bf2e85e3a7f25691f9bf47bec490f3e6be8e461305"
@@ -294,6 +279,7 @@ Allowed workflows in this repository are infrastructure workflows only:
 
 - `lemon-tools-package.yml` — builds, packages and publishes the paired `Qigao.Lemon.Binary` host tools.
 - `re2c-tools-package.yml` — builds and publishes `Qigao.Re2c.Binary`.
+- `media-abi-cache.yml` — qualifies media ABI artifacts without publishing a Release.
 - `curl-only-vcpkg-producer.yml` — manually builds and optionally publishes shared vcpkg ABI packages.
 
 Product SDK packaging and publishing must live in the product repository.

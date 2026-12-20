@@ -1,48 +1,24 @@
-# Media-specific ABI producer
+# TurboMedia ABI qualification
 
-Tracks #319 and qigao/turbomedia#280. The foundation release stays separate.
-The workflow uses TurboMedia's exact manifest and product overlays directly
-from an immutable product commit, currently `96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e`, with the
-published v0.1.9 infrastructure. No recipes are copied into the default
-foundation manifest. PR CI qualifies all seven native target/host profiles;
-manual dispatch can select one profile for investigation.
+`media-abi-cache.yml` checks out the workflow's own source tree. Dispatch it
+on `master` for normal qualification. Pull requests exercise their candidate
+tree. `product_ref` selects the separate TurboMedia recipe, whose manifest,
+overlays, triplets and configuration remain product-owned.
 
-Producer CI #2 completed Linux x64: 10 existing ABI hits and 13 missing
-packages built, 23 staged ABI archives. The new matrix must qualify the
-other six profiles as well. Each job stages canonical ABI ZIPs and the
-preinstalled target/host closure. The assembly job verifies every ZIP,
-installed archive, recipe Git object identity and shared infrastructure
-contract; it publishes only a seven-profile installed-closure supplement,
-per-profile ABI digest indexes and the manifest. Individual ABI ZIPs
-remain in the producing workflow artifacts. No new release is created
-by pull-request CI.
+The build uses the shared bootstrap, local files ABI cache and verified
+source downloads. vcpkg computes package ABIs and builds cache misses.
+Source, compiler and archive errors fail the build. Restored cache entries
+can only satisfy the corresponding exact ABIs. The Windows ARM64 profile
+requires the FFmpeg MinGW target OS and libvpx ARM64 compiler selection
+provided by the product recipe.
 
-Once all seven profiles pass and the PR is merged, explicitly dispatch
-the workflow on master with `platform=all`, the exact product recipe commit
-and `publish_release=true` to publish `turbomedia-media-v0.1.9-1`.
-That supplement is not the ordinary foundation release or a new Salts SDK
-version. Do not replace its tag/assets; new recipe bytes require a new
-supplement identity. Normal TurboMedia builds restore the checksum-qualified
-installed closure, never compile third-party ports. Source builds belong
-only to this producer. Native product CI remains a separate required gate.
+Choose one profile for a targeted run or `all` to qualify all seven profiles.
+Each job uploads its ABI ZIPs, digest index and installed archive. Assembly
+checks every profile against the producing run, product recipe, shared cache
+contract, triplets, sizes and digests. It writes `media-cache-manifest.json`
+and `SHA256SUMS` to the combined workflow artifact. The recorded Git
+identities are provenance only. The workflow has read-only repository
+permissions and no Release publishing step.
 
-CI #3 qualified six profiles, but Windows ARM64 failed in FFmpeg configure
-because the recipe omitted the explicit MinGW target OS for aarch64 and
-therefore selected MSYS. The corrected pin is `96124c50bbdd197c694b11e6b3d0d9e91b5b0c4e`. Requalify all
-seven profiles; reuse only exact ABI cache entries from previously completed
-producer runs. Completed ABI ZIPs and verified download inputs may be saved
-even after a later port fails to reduce source-build repetition. vcpkg's
-actual requested ABI remains authoritative; a changed port gets a new ABI.
-
-CI #4 passed FFmpeg on Windows ARM64, then libvpx failed because its
-MinGW recipe chose x86_64-win64-gcc for every non-x86 architecture. The
-new pin `51a433acee8e9d7f601af666eaa04c85dbc7c16c` explicitly selects upstream arm64-win64-gcc and the
-LLVM-MinGW compiler, with NASM omitted for ARM64. Cache restore remains
-exact-ABI based. All seven profiles must qualify at the new recipe.
-
-CI #6 passed the seven media profiles and assembly after preserving v0.1.9
-release ancestry. The separate Lemon producer exposed a five-host matrix vs
-six-host packer mismatch inherited from that release history. Align the
-Lemon producer contract with its supported five hosts under a new immutable
-1.0.1 package version; the media producer remains pinned to published
-v0.1.9 infrastructure and the existing host tool versions.
+Downstream builds use the shared `master` overlays and their own manifests.
+Migrate consumers of old media archives before deleting the old Releases.

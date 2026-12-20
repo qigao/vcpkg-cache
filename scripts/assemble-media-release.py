@@ -9,9 +9,6 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = os.environ["GITHUB_SHA"]
 PRODUCT = os.environ["PRODUCT_REF"]
-INFRA = os.environ["INFRA_REF"]
-FOUNDATION = os.environ["BASE_CACHE_VERSION"]
-TAG = os.environ["MEDIA_RELEASE_TAG"]
 RUN = os.environ["GITHUB_RUN_ID"]
 PROFILES = {
     "linux-x64": ("x64-linux", "x64-linux"),
@@ -53,9 +50,8 @@ def stage(source, name, size, sha):
 for profile, (triplet, host) in PROFILES.items():
     root = ROOT / "build/media-release-inputs" / f"media-abi-{profile}-{RUN}"
     index = json.loads((root / f"cache-{triplet}.json").read_text(encoding="utf-8-sig"))
-    if (index["source_sha"], index["product_source"], index["infrastructure_source"],
-        index["foundation_cache_version"], index["triplet"], index["host_triplet"]) != (
-        SOURCE, PRODUCT, INFRA, FOUNDATION, triplet, host):
+    if (index["source_sha"], index["product_source"], index["triplet"], index["host_triplet"]) != (
+        SOURCE, PRODUCT, triplet, host):
         raise ValueError(f"Producer provenance mismatch: {profile}")
     current_recipe = index["recipe"]
     if set(current_recipe) != {"manifest", "configuration", "overlays", "triplets"} or not all(
@@ -98,9 +94,8 @@ for profile, (triplet, host) in PROFILES.items():
     })
 
 manifest = {
-    "schema": 1, "repository": "qigao/vcpkg-cache", "tag": TAG,
+    "schema": 1, "repository": "qigao/vcpkg-cache",
     "source_sha": SOURCE, "product_source": PRODUCT, "recipe": recipe,
-    "infrastructure_source": INFRA, "foundation_cache_version": FOUNDATION,
     "contract": contract, "ci": {"runId": RUN, "runAttempt": os.environ["GITHUB_RUN_ATTEMPT"]},
     "profiles": rows,
 }
@@ -109,4 +104,4 @@ with (DIST / "SHA256SUMS").open("w", encoding="utf-8") as output:
     for path in sorted(DIST.iterdir()):
         if path.name != "SHA256SUMS":
             print(f"{digest(path)}  {path.name}", file=output)
-print(f"Qualified {len(rows)} media installed closures for {TAG}; product {PRODUCT}")
+print(f"Qualified {len(rows)} media installed closures for run {RUN}; product {PRODUCT}")

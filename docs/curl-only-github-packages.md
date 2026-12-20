@@ -12,22 +12,17 @@ The former Mono/NuGet setup action has been removed.
   share the curl downloader with host allowlists, bounded transfers and SHA256
   verification. Unix vcpkg bootstrap also uses curl.
 - A product supplies its OWN vcpkg.json, target triplet and host triplet; infrastructure does not select product dependencies.
-- The original vcpkg binary graph is resolved via --dry-run and --x-write-nuget-packages-config before HTTP download.
-- Native ABI ZIPs are restored from the immutable v0.1.2 Release index; tool
-  packages continue using the existing authenticated NuGet V3 transport.
-- Cache-first restoration is the default: validate/reuse local exact ABIs, then
-  restore listed Release assets with exact size/SHA-256/native metadata checks.
-- Only an ABI absent from the index is a normal miss. The product's existing
-  CMake/vcpkg build compiles it and writes the local files cache. Authentication,
-  TLS, HTTP, malformed index/archive and ABI errors propagate.
-- `restore-packages: "false"` explicitly skips remote binaries while preserving
-  manifest/toolchain validation; normal consumers should retain the default.
+- By default the product runs vcpkg install with the shared overlays and
+  a local read/write files cache. vcpkg builds missing ABIs from source.
+- Explicit `restore-packages: "true"` resolves the graph via `--dry-run` and
+  `--x-write-nuget-packages-config`. All exact ABIs must be available from
+  GitHub Packages. Credential, download, package or ABI errors are fatal.
 - mode: read is supported; readwrite/write intentionally fail until a curl-only producer publisher is separately qualified.
 
 ## Usage
 
 Required workflow permissions: contents: read and packages: read.
-Use `qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@v0.1.2`
+Use `qigao/vcpkg-cache/.github/actions/setup-vcpkg-curl-cache@master`
 with `mode: read`, the actual `triplet` and `host-triplet`; omit
 `restore-packages` to use the cache-first default. The product owns its manifest,
 features and install graph. Persist VCPKG_BINARY_CACHE with the repository's
@@ -64,8 +59,7 @@ hashing the runner-specific executable path.
 This prevents the pinned vcpkg `PKGCONFIG` helper from downloading MSYS2 just
 to obtain pkg-config. The reference manifest also uses native Windows libpq
 and tree-sitter CLI ports below. Linux and macOS continue using their native
-build tools. Existing Action and registry pins must move to `v0.1.2` to receive
-the complete setup; earlier published tags are unchanged.
+build tools.
 
 ## Exact re2c host package identity
 
@@ -73,7 +67,7 @@ the complete setup; earlier published tags are unchanged.
 input it selects the explicit published `Qigao.Re2c.Binary` 4.6.7 archive,
 SHA-256 `fe3c64ef3c25a28a9e5143bf2e85e3a7f25691f9bf47bec490f3e6be8e461305`.
 Supplying exactly one input is an error; a different version cannot inherit
-the default digest. Consumers pin the action's source to `@v0.1.002` too.
+the default digest. Use `@master` for the action source.
 
 The direct command has no default lock or latest-version path:
 
@@ -128,10 +122,7 @@ and SHA256 verification.
 ## Downstream migration
 
 The no-Mono requirement applies to every active CI workflow and composite
-action. There is no legacy caller allowance. Downstream repositories pinned to
-older source versions must move to a released version of the curl-only action
-and provide their actual manifest, target triplet and host triplet; changing
-this repository does not rewrite their existing immutable pins.
+action. There is no legacy caller allowance. Select `master` and supply the product manifest, target triplet and host triplet.
 
 Native package publishing remains a separate explicit curl-only upload phase
 with verified immutable package provenance. Source-only jobs can call
@@ -139,33 +130,17 @@ with verified immutable package provenance. Source-only jobs can call
 local files cache, then build their own manifest with binary caches explicitly
 disabled. They must not manufacture an empty manifest to bypass restoration.
 
-## Binary release production and ownership
+## ABI cache production and ownership
 
-The existing manual producer builds the reference dependency manifest once per
-native platform (Linux, macOS and Windows x64/ARM64), or Android target,
-with the same selected
-compilers and triplets used by downstreams. It stages the actual native files
-cache ZIPs through the existing publisher's CONTROL/BUILD_INFO/member/ABI
-validation. Per-platform indexes retain source SHA, tool/scripts identity,
-cache revision and each archive's SHA-256 and size. The final Release combines
-indexes from successful runs of one source SHA and attaches those exact ZIPs.
-The immutable source tag and index must identify that same commit.
+The manual producer builds the reference manifest and verifies native
+ZIP members, CONTROL, BUILD_INFO and the exact ABI. The per-platform
+workflow artifacts retain each archive's SHA-256 and size. GitHub Packages
+publication requires an explicit dispatch. A missing remote archive may
+indicate denied access, so strict restoration fails on HTTP 404.
 
-This replaces strict all-or-nothing NuGet restoration for the default native
-cache path. Treating an archive 404 as a miss was rejected: it cannot reliably
-distinguish absence from denied package access. A published index makes an
-unlisted ABI an explicit, authorized source-build case while retaining fatal
-errors for listed assets. A second package resolver or compiler fallback is
-not introduced. Existing explicit NuGet publication/strict CLI remain available;
-Lemon/re2c tool packages and their digest locks are unchanged.
-
-Upgrade both the setup Action and Git registry reference to v0.1.2, with the
-exact release commit as the registry baseline. Remove downstream explicit
-`restore-packages: "false"` overrides to use shared binaries. Preserve each
-product's cache save/restore and normal source build graph. Rollback requires
-selecting a still-published source/binary release together; removed tags are
-not valid rollback targets. Source caches/SDK install trees are not migrated.
-No prewarming dependency or product-owned manifest is imported into this repo.
+Use the [master checkout and overlays](../README.md#downstream-source-policy)
+instead of a Git registry baseline for this repository. Keep the canonical
+Microsoft vcpkg baseline and the product's normal source build graph.
 
 The first macOS ARM64 producer failed at the official Lua 5.4.8 TLS download;
 the source build stayed failed. Shared toolchain setup now seeds its ordinary
@@ -177,7 +152,7 @@ and the pinned port's SHA-512. The port still verifies its original SHA-512,
 version and source contents. This is an explicit required cache input, not
 an automatic alternate download after a TLS failure. Missing/inaccessible or
 changed source-cache inputs fail. Lua's original source/license stay in the
-unmodified archive, also attached to the same infrastructure release. The
+unmodified archive in the checkout. The
 producer and downstream setup keep read-only repository permissions; neither needs draft-release
 access or an additional credential to seed its source download cache.
 

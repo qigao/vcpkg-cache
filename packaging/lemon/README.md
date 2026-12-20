@@ -4,9 +4,7 @@
 from the same pinned SQLite source commit. This is a host build tool, separate
 from SQLite libraries, product SDKs and vcpkg target ABI packages.
 
-The first package is **1.0.0**, released with infrastructure **v0.1.003**.
-That Release attaches the exact tested nupkg, `lemon.lock.json` and SHA256SUMS.
-The immutable infrastructure tag `v0.1.002` is unchanged.
+Use `master` for the infrastructure checkout. The host package has its own version.
 
 The source pair is pinned by commit and SHA-256 in `source-lock.json` (SQLite
 3.54.0, next package version 1.0.1). Source downloads, package reads and protected
@@ -30,14 +28,14 @@ Lemon's `-x` output is not used as a trustworthy SQLite/package version.
 ## CMake
 
 Use the CLI to resolve the published exact package version to a product-owned
-lock, or use the reviewed lock attached to the `v0.1.003` Release:
+lock:
 
 ```sh
 python scripts/restore-native-dependency.py resolve Qigao.Lemon.Binary \
   --version 1.0.0 --output-lock cmake/lemon.lock.json
 ```
 
-The module is available in an infrastructure checkout with `ref: v0.1.003`.
+The module is available in an infrastructure checkout with `ref: master`.
 Keep the full checkout/sibling scripts:
 
 ```cmake
@@ -76,15 +74,9 @@ or generated-parser consumer projects. Parser tests remain available locally.
 Publication requires an explicit manual master dispatch with `publish: true`,
 after packaging succeeds. It uploads the packed bytes using curl
 and requires exact SHA-256 readback; it never overwrites a different existing
-version. The shared generic Action from `v0.1.003` can also
+version. The shared generic Action from `master` can also
 restore the package using `lock-file`, `payload: tools/<host-rid>`,
 `required-files: share/lemon/lempar.c`, and the appropriate `executables` input.
-
-The one-time `v0.1.003` source publisher reuses the already qualified and
-published master run, verifies its exact-run artifact and remote readback, then
-creates the source Release with those same tested assets. The earlier `v0.1.002`
-generic Action remains compatible with the published package; the new paired
-CMake helper and offline archive option are introduced in `v0.1.003`.
 
 SaltsUtils currently builds an in-tree Lemon and passes its own `LEMPAR` to
 `cmake_add_grammar`. Switching it to this host package is a separate product

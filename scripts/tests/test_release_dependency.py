@@ -37,11 +37,11 @@ class ReleaseDependencyTests(unittest.TestCase):
         self.descriptor = self.root / "dependency.json"
         self.output = self.root / "build" / "dependency.lock.json"
         self.source = {"schema": 1, "source": {"kind": "github-release",
-            "repository": "qigao/vcpkg-cache", "version_env": "VCPKG_CACHE_VERSION",
+            "repository": "qigao/native-sdk", "version_env": "NATIVE_SDK_VERSION",
             "asset": "installed-${VCPKG_TARGET_TRIPLET}.tar.xz"}}
-        self.environment = {"VCPKG_CACHE_VERSION": "0.1.2", "VCPKG_TARGET_TRIPLET": "x64-linux"}
+        self.environment = {"NATIVE_SDK_VERSION": "0.1.2", "VCPKG_TARGET_TRIPLET": "x64-linux"}
         self.asset = {"name": "installed-x64-linux.tar.xz", "size": 42,
-            "browser_download_url": "https://github.com/qigao/vcpkg-cache/releases/download/v0.1.2/installed-x64-linux.tar.xz",
+            "browser_download_url": "https://github.com/qigao/native-sdk/releases/download/v0.1.2/installed-x64-linux.tar.xz",
             "digest": "sha256:" + "a" * 64}
         self.release = {"tag_name": "v0.1.2", "draft": False,
             "published_at": "2026-11-01T00:00:00Z", "assets": [self.asset]}
@@ -55,7 +55,7 @@ class ReleaseDependencyTests(unittest.TestCase):
 
     def test_exact_version_and_publisher_digest_become_literal_lock(self):
         lock = self.resolve()
-        self.assertEqual(self.client.urls, ["https://api.github.com/repos/qigao/vcpkg-cache/releases/tags/v0.1.2"])
+        self.assertEqual(self.client.urls, ["https://api.github.com/repos/qigao/native-sdk/releases/tags/v0.1.2"])
         self.assertEqual(lock, {"schema": 1, "source": {"kind": "url",
             "url": self.asset["browser_download_url"]}, "sha256": "a" * 64})
         self.assertEqual(json.loads(self.output.read_text()), lock)
@@ -67,7 +67,7 @@ class ReleaseDependencyTests(unittest.TestCase):
 
     def test_version_change_changes_the_restore_identity(self):
         first = self.resolve()
-        self.environment["VCPKG_CACHE_VERSION"] = "0.1.3"
+        self.environment["NATIVE_SDK_VERSION"] = "0.1.3"
         self.release["tag_name"] = "v0.1.3"
         self.asset["browser_download_url"] = self.asset["browser_download_url"].replace("v0.1.2", "v0.1.3")
         self.asset["digest"] = "sha256:" + "b" * 64
@@ -78,10 +78,10 @@ class ReleaseDependencyTests(unittest.TestCase):
     def test_missing_empty_floating_and_prefixed_versions_fail(self):
         for value in (None, "", "latest", "0.1", "v0.1.2", "0.1.2\n"):
             with self.subTest(value=value):
-                self.environment.pop("VCPKG_CACHE_VERSION", None)
+                self.environment.pop("NATIVE_SDK_VERSION", None)
                 if value is not None:
-                    self.environment["VCPKG_CACHE_VERSION"] = value
-                with self.assertRaisesRegex(ValueError, "VCPKG_CACHE_VERSION"):
+                    self.environment["NATIVE_SDK_VERSION"] = value
+                with self.assertRaisesRegex(ValueError, "NATIVE_SDK_VERSION"):
                     self.resolve()
                 self.assertFalse(self.output.exists())
 
@@ -140,11 +140,11 @@ class ReleaseDependencyTests(unittest.TestCase):
         def select(version, content):
             with zipfile.ZipFile(archive, "w") as zipped:
                 zipped.writestr("sdk/identity.txt", content)
-            self.environment["VCPKG_CACHE_VERSION"] = version
+            self.environment["NATIVE_SDK_VERSION"] = version
             self.release["tag_name"] = "v" + version
             self.asset.update(size=archive.stat().st_size,
                 digest="sha256:" + restore.packages.sha256(archive),
-                browser_download_url=f"https://github.com/qigao/vcpkg-cache/releases/download/v{version}/sdk.zip")
+                browser_download_url=f"https://github.com/qigao/native-sdk/releases/download/v{version}/sdk.zip")
             self.resolve()
 
         def install(destination):

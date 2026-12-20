@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore published exact vcpkg Release ABIs; source-build only unlisted ABIs."""
+"""Restore the exact native ABI set from GitHub Packages or validate a source build."""
 from __future__ import annotations
 import argparse
 import json
@@ -123,9 +123,9 @@ def main() -> int:
     print(f"Verified {count} canonical vcpkg package/ABI references", flush=True)
     subprocess.run([
         sys.executable, str(Path(__file__).with_name("github-packages.py")),
-        "cache", str(config), str(cache), "--release", "v0.1.2"
+        "cache", str(config), str(cache)
     ], check=True)
-    print(f"Release cache prepared; unlisted ABIs belong to the product's normal build: {cache}", flush=True)
+    print(f"Restored all requested GitHub Packages ABIs: {cache}", flush=True)
     return 0
 
 

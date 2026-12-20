@@ -10,7 +10,7 @@ restore/save keys and hit statistics. The action does not replace compiler
 selection, publish binary packages or run a compiler verification project.
 
 ```yaml
-- uses: qigao/vcpkg-cache/.github/actions/setup-ccache@v0.1.4
+- uses: qigao/vcpkg-cache/.github/actions/setup-ccache@master
 ```
 
 Use CMake's C/C++ compiler launcher settings for an unprotected build. Keep
@@ -23,7 +23,7 @@ inputs on every build. Do not overwrite an existing obfuscation launcher.
 Both existing compiler Actions expose **one** switch:
 
 ```yaml
-- uses: qigao/vcpkg-cache/.github/actions/setup-llvm-native@v0.1.4
+- uses: qigao/vcpkg-cache/.github/actions/setup-llvm-native@master
   with:
     build-type: Release
     obfuscator: "true"
