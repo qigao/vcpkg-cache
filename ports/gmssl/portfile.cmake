@@ -104,6 +104,7 @@ vcpkg_apply_patches(
         "${CMAKE_CURRENT_LIST_DIR}/x509-p384-sha512.patch"
         "${CMAKE_CURRENT_LIST_DIR}/tls13-client-version-offers.patch"
         "${CMAKE_CURRENT_LIST_DIR}/tls12-client-buffered-handoff.patch"
+        "${CMAKE_CURRENT_LIST_DIR}/tls-rsa-read-only.patch"
 )
 
 vcpkg_cmake_configure(

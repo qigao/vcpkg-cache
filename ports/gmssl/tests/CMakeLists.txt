@@ -209,7 +209,12 @@ endif()
 
 file(TO_CMAKE_PATH "${CMAKE_CURRENT_LIST_DIR}/fixtures/external-io-ca-cert.pem" _gmssl_external_io_ca)
 file(TO_CMAKE_PATH "${CMAKE_CURRENT_LIST_DIR}/fixtures/external-io-server-cert.pem" _gmssl_external_io_cert)
-file(TO_CMAKE_PATH "${CMAKE_CURRENT_LIST_DIR}/fixtures/external-io-server-key.pem" _gmssl_external_io_key)
+# Exercise the same RSA file loader used for a read-only secret mount. Keep
+# the source fixture writable for the checkout and other test processes.
+file(COPY "${CMAKE_CURRENT_LIST_DIR}/fixtures/external-io-server-key.pem"
+    DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/readonly"
+    FILE_PERMISSIONS OWNER_READ)
+set(_gmssl_external_io_key "${CMAKE_CURRENT_BINARY_DIR}/readonly/external-io-server-key.pem")
 
 function(gmssl_add_external_io_contract target protocol cipher sig_alg label)
     add_executable(${target} tls-external-io-contract.c)
@@ -310,6 +315,8 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
     target_link_options(gmssl-x509-p384-sha384-contract PRIVATE -fsanitize=address)
 endif()
 enable_testing()
+add_test(NAME gmssl.tls12_readonly_rsa COMMAND gmssl-tls12-external-io-contract)
+add_test(NAME gmssl.tls13_readonly_rsa COMMAND gmssl-tls13-external-io-contract)
 add_test(NAME gmssl.x509_p384_sha384 COMMAND gmssl-x509-p384-sha384-contract)
 # The GmSSL overlay workflow builds this project on native runners but does not
 # invoke CTest as a separate step on every OS: require the contract to execute.

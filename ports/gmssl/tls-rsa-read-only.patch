@@ -1,0 +1,11 @@
+--- a/src/tls_cert.c
++++ b/src/tls_cert.c
+@@ -222,7 +222,7 @@
+ 			return -1;
+ 		}
+ 	} else {
+-		if (!(keyfp = fopen(keyfile, "rb+"))) {
++		if (!(keyfp = fopen(keyfile, public_key.algor == OID_rsa_encryption ? "rb" : "rb+"))) {
+ 			fclose(certfp);
+ 			error_print();
+ 			return -1;

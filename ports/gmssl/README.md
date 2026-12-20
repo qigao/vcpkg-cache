@@ -1,5 +1,15 @@
 # GmSSL vcpkg source assembly
 
+## Read-only RSA private keys, port revision 48
+
+`tls-rsa-read-only.patch` opens RSA keys for binary reading when a TLS
+identity is loaded from a file. RSA key parsing requires no writes. A
+read-only mount must still permit certificate and key matching. EC keys
+retain text mode and stateful key types retain their update mode.
+The TLS 1.2 and 1.3 external I/O contracts use a read-only copy of the
+RSA key. Run CTest without write-override privileges or mount the fixture
+directory read-only when running as root.
+
 ## Client version offers, port revision 47
 
 `tls13-client-version-offers.patch` ignores unrecognized ClientHello version

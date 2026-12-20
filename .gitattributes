@@ -3,6 +3,7 @@ ports/libpng/cmake.patch whitespace=-blank-at-eol
 ports/gmssl/p256-ecdsa-der-signature-parsing.patch whitespace=-blank-at-eol,-space-before-tab
 ports/gmssl/tls12-client-buffered-handoff.patch whitespace=-space-before-tab
 ports/gmssl/tls13-client-version-offers.patch whitespace=-space-before-tab
+ports/gmssl/tls-rsa-read-only.patch whitespace=-space-before-tab
 triplets/** text eol=lf
 cmake/** text eol=lf
 ports/zeromq/fix-arm.patch whitespace=-blank-at-eol,-space-before-tab
